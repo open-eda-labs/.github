@@ -1,0 +1,64 @@
+name: contract
+
+# Confere a cópia do contrato que o serviço guarda em contract/: cada arquivo precisa ser
+# igual ao do pay-platform no commit escrito em contract/COMMIT. O serviço copia só o que usa.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: contract/ igual ao pay-platform em contract/COMMIT
+        run: |
+          set -euo pipefail
+          if [ ! -f contract/COMMIT ]; then
+            echo "::error::falta contract/COMMIT com o SHA do pay-platform de onde veio a cópia"
+            exit 1
+          fi
+          sha=$(tr -d '[:space:]' < contract/COMMIT)
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error file=contract/COMMIT::precisa ser o SHA completo de um commit do pay-platform"
+            exit 1
+          fi
+          # find -type f pula symlink: um link para outra cópia passaria sem ser comparado.
+          if [ -n "$(find contract ! -type f ! -type d -print -quit)" ]; then
+            echo "::error::contract/ só pode ter arquivos e pastas: $(find contract ! -type f ! -type d | tr '\n' ' ')"
+            exit 1
+          fi
+          origin="$RUNNER_TEMP/pay-platform"
+          git init -q "$origin"
+          git -C "$origin" remote add origin https://github.com/open-eda-labs/pay-platform
+          # Só vale contrato que já entrou na main: commit de branch ou de PR aberto ainda pode mudar.
+          git -C "$origin" fetch -q --filter=tree:0 origin main
+          if ! git -C "$origin" merge-base --is-ancestor "$sha" FETCH_HEAD 2>/dev/null; then
+            echo "::error file=contract/COMMIT::$sha não está na main do pay-platform"
+            exit 1
+          fi
+          git -C "$origin" fetch -q --depth 1 origin "$sha"
+          git -C "$origin" checkout -q FETCH_HEAD
+          n=0
+          bad=0
+          while IFS= read -r -d '' f; do
+            rel=${f#contract/}
+            n=$((n + 1))
+            if ! cmp -s "$f" "$origin/$rel"; then
+              echo "::error file=$f::difere de pay-platform@$sha:$rel (ou não existe lá)"
+              bad=1
+            fi
+          done < <(find contract -type f ! -path contract/COMMIT -print0)
+          if [ "$n" -eq 0 ]; then
+            echo "::error file=contract/COMMIT::contract/ não tem nenhum arquivo do contrato"
+            exit 1
+          fi
+          if [ "$bad" -ne 0 ]; then
+            exit 1
+          fi
+          echo "$n arquivos iguais a pay-platform@$sha"
