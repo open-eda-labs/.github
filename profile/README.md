@@ -12,7 +12,7 @@ Laboratório pessoal de workflows agênticos disparados por eventos: alertas por
 | [`intake-adapter`](https://github.com/open-eda-labs/intake-adapter) | Autenticação, normalização, dedup, limites |
 | [`agent-workflows`](https://github.com/open-eda-labs/agent-workflows) | WorkflowTemplates de triagem e do vuln fixer Maven |
 | [`lab-infra`](https://github.com/open-eda-labs/lab-infra) | k3s, Argo, InfluxDB, Grafana, MLflow como código |
-| [`demo-service`](https://github.com/open-eda-labs/demo-service) | App Maven com CVEs reais conhecidas; alvo do vuln fixer e da injeção de falhas |
+| [`pay-query-ms`](https://github.com/open-eda-labs/pay-query-ms) | Leitura do workload de pagamentos (antigo `demo-service`): Spring Boot com CVEs reais conhecidas, alvo do vuln fixer |
 | [`agent-step-images`](https://github.com/open-eda-labs/agent-step-images) | Imagens OCI do passo de agente |
 | [`open-eda-labs.github.io`](https://github.com/open-eda-labs/open-eda-labs.github.io) | Base das sessões e site |
 
